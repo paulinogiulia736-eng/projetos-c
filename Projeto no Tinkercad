@@ -1,0 +1,99 @@
+const int NUM = 5;
+
+// LEDs da direita pra esquerda
+int leds[NUM] = {2, 3, 4, 5, 6};
+
+// Botões da direita pra esquerda
+int botoes[NUM] = {7, 8, 9, 10, 11};
+
+int sequencia[100]; // ordem do jogo
+int rodada = 1; // sequencias repetidas
+
+void setup() {
+  Serial.begin(9600);
+
+  // configura LEDs e botões
+  for (int i = 0; i < NUM; i++) {
+    pinMode(leds[i], OUTPUT);
+    pinMode(botoes[i], INPUT_PULLUP); //botão HIGH e LOW
+  }
+
+  randomSeed(analogRead(0));  //sequencia aleatoria
+  gerarSequencia();
+}
+
+void loop() {
+
+  mostrarSequencia();   // Mostra a sequência até a rodada atual
+
+  if (!lerJogador()) {  // Se errar
+    gameOver();
+    rodada = 1;
+    delay(1500);
+  } else {
+    rodada++;           // Se acertar, próxima rodada
+    delay(800);
+  }
+}
+
+
+// ---------------- FUNÇÕES ---------------- //
+
+void gerarSequencia() {
+  for (int i = 0; i < 100; i++) {
+    sequencia[i] = random(0, NUM);
+  }
+}
+
+void mostrarSequencia() {
+  for (int i = 0; i < rodada; i++) {
+
+    int idx = sequencia[i];
+    digitalWrite(leds[idx], HIGH);
+    delay(700);      // mais devagar 
+    digitalWrite(leds[idx], LOW);
+    delay(400);      // intervalo mais lento
+  }
+}
+
+bool lerJogador() {
+  for (int i = 0; i < rodada; i++) {
+    int esperado = sequencia[i];
+    int recebido = esperarBotao();
+
+    if (recebido != esperado) {
+      return false;
+    }
+  }
+  return true;
+}
+
+int esperarBotao() {
+  while (true) {
+    for (int i = 0; i < NUM; i++) {
+      if (digitalRead(botoes[i]) == LOW) {   // botão pressionado
+        piscar(i);
+
+        while (digitalRead(botoes[i]) == LOW); // espera soltar
+        delay(80);
+
+        return i;
+      }
+    }
+  }
+}
+
+void piscar(int i) {
+  digitalWrite(leds[i], HIGH);
+  delay(250);
+  digitalWrite(leds[i], LOW);
+}
+
+void gameOver() {
+  for (int k = 0; k < 3; k++) {
+    for (int i = 0; i < NUM; i++) digitalWrite(leds[i], HIGH);
+    delay(300);
+    for (int i = 0; i < NUM; i++) digitalWrite(leds[i], LOW);
+    delay(300);
+  }
+}
